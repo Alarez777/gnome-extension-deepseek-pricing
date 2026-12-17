@@ -229,10 +229,22 @@ export default class DeepSeekPricingPreferences extends ExtensionPreferences {
     });
     dataGroup.add(priceRow);
 
+    const holidaysRow = new Adw.SwitchRow({
+      title: _('Apply Chinese public holidays'),
+      subtitle: _('DeepSeek mentions them but has no official calendar; based on Chinese State Council notices.'),
+      active: settings.get_boolean('use-chinese-holidays'),
+    });
+    dataGroup.add(holidaysRow);
+
     const holidayYears = yearsWithData().join(', ');
     const holidayRow = new Adw.ActionRow({
       title: _('Chinese public holidays'),
       subtitle: `${holidayYears} · ${_('updated')} ${HOLIDAY_DATA_UPDATED}`,
+    });
+    holidayRow.sensitive = holidaysRow.active;
+    holidaysRow.connect('notify::active', () => {
+      settings.set_boolean('use-chinese-holidays', holidaysRow.active);
+      holidayRow.sensitive = holidaysRow.active;
     });
     dataGroup.add(holidayRow);
 

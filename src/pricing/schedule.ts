@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import type { Segment, Status, Tier, TierInfo } from '../types.js';
-import { isChineseHoliday, yearsWithData } from './holidays.js';
+import {
+  type HolidayOccurrence,
+  holidaysInRange,
+  isChineseHoliday,
+  yearsWithData,
+} from './holidays.js';
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -19,18 +24,31 @@ export const PEAK_WINDOWS_UTC: readonly (readonly [number, number])[] = [
 /** Upper bound for boundary scans (14 days). */
 const MAX_SCAN_HOURS = 14 * 24;
 
+export interface ScheduleOptions {
+  /** Apply the bundled Chinese public holiday calendar. Defaults to true. */
+  useHolidays?: boolean;
+}
+
+export interface GetStatusOptions extends ScheduleOptions {
+  horizonMs?: number;
+}
+
+function holidaysEnabled(options?: ScheduleOptions): boolean {
+  return options?.useHolidays !== false;
+}
+
 export function toUtcDateKey(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-export function tierAt(ms: number): TierInfo {
+export function tierAt(ms: number, options: ScheduleOptions = {}): TierInfo {
   const date = new Date(ms);
   const day = date.getUTCDay();
 
   if (day === 0 || day === 6)
     return { tier: 'offpeak', reason: 'weekend' };
 
-  if (isChineseHoliday(toUtcDateKey(ms)))
+  if (holidaysEnabled(options) && isChineseHoliday(toUtcDateKey(ms)))
     return { tier: 'offpeak', reason: 'holiday' };
 
   const hour = date.getUTCHours();
@@ -48,12 +66,15 @@ export function tierAt(ms: number): TierInfo {
  * The tier only changes on whole UTC hours, so scanning hour boundaries is
  * exact. Returns null if nothing changes within 14 days.
  */
-export function nextChangeAt(ms: number): number | null {
+export function nextChangeAt(
+  ms: number,
+  options: ScheduleOptions = {},
+): number | null {
   let boundary = Math.floor(ms / HOUR_MS) * HOUR_MS + HOUR_MS;
-  let tier = tierAt(ms).tier;
+  let tier = tierAt(ms, options).tier;
 
   for (let i = 0; i < MAX_SCAN_HOURS; i++, boundary += HOUR_MS) {
-    const next = tierAt(boundary).tier;
+    const next = tierAt(boundary, options).tier;
     if (next !== tier)
       return boundary;
     tier = next;
@@ -72,13 +93,17 @@ export interface UpcomingChange {
  * starts at each one. Returns fewer entries if nothing changes within the
  * scan bound.
  */
-export function nextChanges(ms: number, count: number): UpcomingChange[] {
+export function nextChanges(
+  ms: number,
+  count: number,
+  options: ScheduleOptions = {},
+): UpcomingChange[] {
   const changes: UpcomingChange[] = [];
-  let at = nextChangeAt(ms);
+  let at = nextChangeAt(ms, options);
 
   while (at !== null && changes.length < count) {
-    changes.push({ atMs: at, tier: tierAt(at).tier });
-    at = nextChangeAt(at);
+    changes.push({ atMs: at, tier: tierAt(at, options).tier });
+    at = nextChangeAt(at, options);
   }
 
   return changes;
@@ -94,17 +119,22 @@ export interface PricePeriodBounds {
 export interface PricePeriod extends PricePeriodBounds {
   /** True for the period containing `ms`. */
   current: boolean;
+  /** Holidays overlapping this period, when holidays are applied. */
+  holidays: HolidayOccurrence[];
 }
 
 /**
  * The real period containing `ms`, with its full start and end. Unlike the
  * timeline segments, these bounds are not clipped to the 24-hour horizon.
  */
-export function pricePeriodAt(ms: number): PricePeriodBounds {
+export function pricePeriodAt(
+  ms: number,
+  options: ScheduleOptions = {},
+): PricePeriodBounds {
   return {
-    startMs: previousChangeAt(ms),
-    endMs: nextChangeAt(ms),
-    tier: tierAt(ms).tier,
+    startMs: previousChangeAt(ms, options),
+    endMs: nextChangeAt(ms, options),
+    tier: tierAt(ms, options).tier,
   };
 }
 
@@ -113,27 +143,40 @@ export function pricePeriodAt(ms: number): PricePeriodBounds {
  * its start and end. One extra change is fetched so the last period shown
  * also has a known end.
  */
-export function upcomingPeriods(ms: number, count: number): PricePeriod[] {
+export function upcomingPeriods(
+  ms: number,
+  count: number,
+  options: ScheduleOptions = {},
+): PricePeriod[] {
   const starts: UpcomingChange[] = [
-    { atMs: previousChangeAt(ms), tier: tierAt(ms).tier },
-    ...nextChanges(ms, count + 1),
+    { atMs: previousChangeAt(ms, options), tier: tierAt(ms, options).tier },
+    ...nextChanges(ms, count + 1, options),
   ];
 
-  return starts.slice(0, count + 1).map((start, index) => ({
-    startMs: start.atMs,
-    endMs: starts[index + 1]?.atMs ?? null,
-    tier: start.tier,
-    current: index === 0,
-  }));
+  return starts.slice(0, count + 1).map((start, index) => {
+    const endMs = starts[index + 1]?.atMs ?? null;
+    return {
+      startMs: start.atMs,
+      endMs,
+      tier: start.tier,
+      current: index === 0,
+      holidays: holidaysEnabled(options) && endMs !== null
+        ? holidaysInRange(start.atMs, endMs)
+        : [],
+    };
+  });
 }
 
 /** Instant at which the tier active at `ms` started. */
-export function previousChangeAt(ms: number): number {
+export function previousChangeAt(
+  ms: number,
+  options: ScheduleOptions = {},
+): number {
   let boundary = Math.floor(ms / HOUR_MS) * HOUR_MS;
-  const tier = tierAt(ms).tier;
+  const tier = tierAt(ms, options).tier;
 
   for (let i = 0; i < MAX_SCAN_HOURS; i++, boundary -= HOUR_MS) {
-    if (tierAt(boundary - 1).tier !== tier)
+    if (tierAt(boundary - 1, options).tier !== tier)
       return boundary;
   }
 
@@ -148,6 +191,7 @@ export function previousChangeAt(ms: number): number {
 export function buildSegments(
   ms: number,
   horizonMs: number = DEFAULT_HORIZON_MS,
+  options: ScheduleOptions = {},
 ): Segment[] {
   const end = ms + horizonMs;
   const points: number[] = [ms];
@@ -165,7 +209,7 @@ export function buildSegments(
   for (let i = 0; i < points.length - 1; i++) {
     const startMs = points[i];
     const endMs = Math.min(points[i + 1], end);
-    const tier = tierAt(startMs).tier;
+    const tier = tierAt(startMs, options).tier;
     const last = segments[segments.length - 1];
 
     if (last && last.tier === tier)
@@ -179,7 +223,14 @@ export function buildSegments(
 
 const HOLIDAY_YEARS = new Set<number>(yearsWithData());
 
-function missingHolidayYears(fromMs: number, toMs: number): number[] {
+function missingHolidayYears(
+  fromMs: number,
+  toMs: number,
+  options: ScheduleOptions = {},
+): number[] {
+  if (!holidaysEnabled(options))
+    return [];
+
   const first = new Date(fromMs).getUTCFullYear();
   const last = new Date(toMs).getUTCFullYear();
   const missing: number[] = [];
@@ -207,19 +258,21 @@ export function segmentAtTime(
 
 export function getStatus(
   ms: number,
-  horizonMs: number = DEFAULT_HORIZON_MS,
+  options: GetStatusOptions = {},
 ): Status {
-  const current = tierAt(ms);
-  const nextChangeMs = nextChangeAt(ms);
-  const currentStartMs = previousChangeAt(ms);
+  const horizonMs = options.horizonMs ?? DEFAULT_HORIZON_MS;
+  const current = tierAt(ms, options);
+  const nextChangeMs = nextChangeAt(ms, options);
+  const currentStartMs = previousChangeAt(ms, options);
 
   return {
     nowMs: ms,
     current,
     currentStartMs,
     nextChangeMs,
-    segments: buildSegments(ms, horizonMs),
-    missingHolidayYears: missingHolidayYears(ms, ms + horizonMs),
+    segments: buildSegments(ms, horizonMs, options),
+    holidaysEnabled: holidaysEnabled(options),
+    missingHolidayYears: missingHolidayYears(ms, ms + horizonMs, options),
   };
 }
 

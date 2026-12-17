@@ -50,7 +50,11 @@ The UI uses **cheap** and **expensive** by default so it is easy to read at a gl
 | Input (cache miss) | 0.15 | 0.30 | 0.66 | 1.32 |
 | Output | 0.60 | 1.20 | 1.98 | 3.96 |
 
-Source: [Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing). Verified on 2026-10-29.
+Source: [Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing). Verified on 2026-12-15 (Flash: `DeepSeek-V4.1-Flash-1214`; Pro: `DeepSeek-V4-Pro-0813`).
+
+DeepSeek excludes Chinese public holidays from peak pricing, but does not publish its own calendar. The extension bundles the non-working days from Chinese State Council notices; you can turn them off in Preferences → *Data* to apply only the weekday and weekend rules.
+
+The popup also lists the next three Chinese holidays grouped by festival and, in *Pricing periods*, marks any range that includes a holiday (for example, `· holiday: New Year`).
 
 The working day is decided in **UTC**, not in your local time. For example, in `America/Mexico_City` (UTC−6) the expensive block falls on:
 
@@ -147,7 +151,7 @@ The pricing, holiday and segment logic lives in `src/pricing/` and **does not im
 
 - **Prices:** `src/pricing/prices.ts` (integers in micro-USD per 1M tokens) and `PRICES_AS_OF`. Update them when DeepSeek changes its rates; publish a new version.
 - **Chinese holidays:** `src/pricing/holidays.ts`, generated from [holiday-cn](https://github.com/NateScarlet/holiday-cn) and State Council notices (`gov.cn`). Only non-working days are listed; weekends are already cheap.
-- **2027:** the calendar is published around November 2026. While it is missing, the popup warns and only the weekend rules apply. Add the year and update `HOLIDAY_DATA_UPDATED`.
+- **2027 is included.** The next year's calendar is published around November 2027. While a year is missing, the popup warns and only the weekend rules apply (unless holidays are disabled in Preferences → *Data*). Add the year and update `HOLIDAY_DATA_UPDATED`.
 - The popup shows the price date so its age is visible.
 
 ## Structure

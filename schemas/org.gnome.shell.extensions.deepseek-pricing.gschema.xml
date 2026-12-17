@@ -55,6 +55,12 @@
       <description>Show a thin progress bar under the panel icon that fills as the current price tier elapses.</description>
     </key>
 
+    <key name="use-chinese-holidays" type="b">
+      <default>true</default>
+      <summary>Apply Chinese public holidays</summary>
+      <description>Treat Chinese public holidays as off-peak. DeepSeek mentions these holidays but does not publish an official calendar; the bundled list is based on Chinese State Council notices.</description>
+    </key>
+
     <key name="time-format" enum="DeepSeekPricingTimeFormat">
       <default>'system'</default>
       <summary>Time format</summary>

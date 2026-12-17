@@ -10,6 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import { Timeline } from './timeline.js';
 import type { MessageKey, Translator } from './i18n/index.js';
+import { HOLIDAY_NAME_KEYS } from './i18n/messages.js';
 import type {
   DecimalSeparator,
   ModelId,
@@ -20,10 +21,12 @@ import type {
 import type { ClockFormat } from './pricing/clock.js';
 import {
   formatDuration,
+  formatHolidayRange,
   formatLocalDateTime,
   formatLocalRange,
   formatUtcTime,
 } from './pricing/format.js';
+import { upcomingHolidays } from './pricing/holidays.js';
 import { type PricePeriod, upcomingPeriods } from './pricing/schedule.js';
 import type { Terms } from './pricing/terms.js';
 import {
@@ -37,6 +40,7 @@ import {
 const PRICING_URL = 'https://api-docs.deepseek.com/quick_start/pricing';
 const UPCOMING_COUNT = 5;
 const PERIOD_COUNT = UPCOMING_COUNT + 1;
+const HOLIDAY_COUNT = 3;
 
 const ROW_LABEL_KEYS: Record<PriceRow['id'], MessageKey> = {
   cacheHit: 'Input (cache hit)',
@@ -70,6 +74,13 @@ export class PricingMenu {
   private readonly _rows: PriceRowActors[] = [];
   private readonly _rowNames = new Map<PriceRow['id'], St.Label>();
   private readonly _upcomingRows: UpcomingRowActors[] = [];
+  private readonly _holidaysBox: St.BoxLayout;
+  private readonly _holidaysTitle: St.Label;
+  private readonly _holidayRows: {
+    row: St.BoxLayout;
+    name: St.Label;
+    dates: St.Label;
+  }[] = [];
 
   private readonly _dot: St.Widget;
   private readonly _title: St.Label;
@@ -266,6 +277,34 @@ export class PricingMenu {
 
     box.add_child(upcoming);
 
+    // Holidays ----------------------------------------------------------------
+    this._holidaysBox = new St.BoxLayout({
+      orientation: Clutter.Orientation.VERTICAL,
+      style_class: 'deepseek-upcoming',
+      x_expand: true,
+    });
+    this._holidaysTitle = new St.Label({
+      text: _('Next Chinese holidays'),
+      style_class: 'deepseek-dim',
+    });
+    this._holidaysTitle.opacity = 170;
+    this._holidaysBox.add_child(this._holidaysTitle);
+
+    for (let i = 0; i < HOLIDAY_COUNT; i++) {
+      const row = new St.BoxLayout({ style_class: 'deepseek-holiday-row' });
+      const name = new St.Label({
+        style_class: 'deepseek-holiday-name',
+        x_expand: true,
+      });
+      const dates = new St.Label({ style_class: 'deepseek-dim' });
+      dates.opacity = 170;
+      row.add_child(name);
+      row.add_child(dates);
+      this._holidaysBox.add_child(row);
+      this._holidayRows.push({ row, name, dates });
+    }
+    box.add_child(this._holidaysBox);
+
     // Footer -----------------------------------------------------------------
     this._warning = new St.Label({
       style_class: 'deepseek-warning',
@@ -312,6 +351,7 @@ export class PricingMenu {
     for (const [id, label] of this._rowNames)
       label.set_text(_(ROW_LABEL_KEYS[id]));
     this._upcomingTitle.set_text(_('Pricing periods'));
+    this._holidaysTitle.set_text(_('Next Chinese holidays'));
     this._prefsItem.label.set_text(_('Preferences'));
     this._linkItem.label.set_text(_('Official pricing'));
   }
@@ -393,7 +433,9 @@ export class PricingMenu {
       this._translator.language,
     );
 
-    const periods = upcomingPeriods(status.nowMs, UPCOMING_COUNT);
+    const periods = upcomingPeriods(status.nowMs, UPCOMING_COUNT, {
+      useHolidays: status.holidaysEnabled,
+    });
     for (let i = 0; i < this._upcomingRows.length; i++) {
       const entry = this._upcomingRows[i];
       const period = periods[i];
@@ -403,6 +445,26 @@ export class PricingMenu {
       entry.dot.style_class =
         `deepseek-legend-dot ${period.tier === 'peak' ? 'peak' : 'cheap'}`;
       entry.time.set_text(this._periodLabel(period));
+    }
+
+    const holidays = status.holidaysEnabled
+      ? upcomingHolidays(status.nowMs, HOLIDAY_COUNT)
+      : [];
+    this._holidaysBox.visible = holidays.length > 0;
+    for (let i = 0; i < this._holidayRows.length; i++) {
+      const entry = this._holidayRows[i];
+      const holiday = holidays[i];
+      entry.row.visible = holiday !== undefined;
+      if (!holiday)
+        continue;
+      entry.name.set_text(_(HOLIDAY_NAME_KEYS[holiday.id]));
+      entry.dates.set_text(
+        formatHolidayRange(
+          holiday.startDate,
+          holiday.endDate,
+          this._translator.language,
+        ),
+      );
     }
 
     this.tick(status.nowMs);
@@ -467,9 +529,17 @@ export class PricingMenu {
         language,
       );
 
-    return period.current
-      ? `${range} (${this._translator.t('current')})`
-      : range;
+    const _ = this._translator.t;
+    const label = period.current ? `${range} (${_('current')})` : range;
+    if (period.holidays.length === 0)
+      return label;
+
+    const names = [
+      ...new Set(
+        period.holidays.map(holiday => _(HOLIDAY_NAME_KEYS[holiday.id])),
+      ),
+    ].join(', ');
+    return `${label} · ${_('holiday')}: ${names}`;
   }
 
   private _legendItem(

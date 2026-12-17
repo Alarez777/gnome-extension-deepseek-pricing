@@ -75,3 +75,85 @@ export function formatDuration(ms: number): string {
     return `${hours} h`;
   return `${hours} h ${minutes} min`;
 }
+
+const MONTHS: Record<Language, readonly string[]> = {
+  en: [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ],
+  es: [
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
+  ],
+};
+
+interface DateParts {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function parseDateKey(dateKey: string): DateParts {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return { year, month, day };
+}
+
+function dayMonth(parts: DateParts, language: Language): string {
+  const month = MONTHS[language][parts.month - 1];
+  return language === 'es' ? `${parts.day} ${month}` : `${month} ${parts.day}`;
+}
+
+/** Calendar date without timezone conversion, e.g. "Jan 1, 2027" / "1 ene 2027". */
+export function formatDateKey(dateKey: string, language: Language): string {
+  const parts = parseDateKey(dateKey);
+  const text = dayMonth(parts, language);
+  return language === 'es' ? `${text} ${parts.year}` : `${text}, ${parts.year}`;
+}
+
+/** Compact inclusive calendar range, e.g. "Jan 1–3, 2027" / "1–3 ene 2027". */
+export function formatHolidayRange(
+  startDate: string,
+  endDate: string,
+  language: Language,
+): string {
+  if (startDate === endDate)
+    return formatDateKey(startDate, language);
+
+  const start = parseDateKey(startDate);
+  const end = parseDateKey(endDate);
+
+  if (start.year === end.year) {
+    const startMonth = MONTHS[language][start.month - 1];
+    const endMonth = MONTHS[language][end.month - 1];
+    if (language === 'es') {
+      if (start.month === end.month)
+        return `${start.day}–${end.day} ${startMonth} ${start.year}`;
+      return `${start.day} ${startMonth} – ${end.day} ${endMonth} ${end.year}`;
+    }
+    if (start.month === end.month)
+      return `${startMonth} ${start.day}–${end.day}, ${start.year}`;
+    return `${startMonth} ${start.day} – ${endMonth} ${end.day}, ${end.year}`;
+  }
+
+  return `${formatDateKey(startDate, language)} – ${formatDateKey(endDate, language)}`;
+}

@@ -127,6 +127,14 @@
   font-size: 0.9em;
 }
 
+.deepseek-holiday-row {
+  spacing: 6px;
+}
+
+.deepseek-holiday-name {
+  font-size: 0.9em;
+}
+
 .deepseek-model-row {
   spacing: 6px;
 }

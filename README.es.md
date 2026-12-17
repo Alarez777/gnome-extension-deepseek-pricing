@@ -50,7 +50,11 @@ Por defecto la interfaz usa **barato** y **caro** para que se entienda de un vis
 | Input (cache miss) | 0.15 | 0.30 | 0.66 | 1.32 |
 | Output | 0.60 | 1.20 | 1.98 | 3.96 |
 
-Fuente: [Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing). Verificado el 2026-10-29.
+Fuente: [Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing). Verificado el 2026-12-15 (Flash: `DeepSeek-V4.1-Flash-1214`; Pro: `DeepSeek-V4-Pro-0813`).
+
+DeepSeek excluye los feriados públicos chinos del horario pico, pero no publica un calendario propio. La extensión incluye los días no laborables de los avisos del Consejo de Estado chino; puedes desactivarlos en Preferencias → *Datos* para aplicar solo las reglas de día laboral y fin de semana.
+
+El menú muestra los próximos tres feriados chinos agrupados por festivo y, en *Periodos de precio*, indica qué rango incluye un feriado (por ejemplo, `· feriado: Año Nuevo`).
 
 El día hábil se decide en **UTC**, no en tu hora local. Por ejemplo, en `America/Mexico_City` (UTC−6) el tramo caro cae:
 
@@ -147,7 +151,7 @@ La lógica de precios, feriados y segmentos vive en `src/pricing/` y **no import
 
 - **Precios:** `src/pricing/prices.ts` (enteros en micro-USD por 1M tokens) y `PRICES_AS_OF`. Actualízalos cuando DeepSeek cambie tarifas; publica una nueva versión.
 - **Feriados chinos:** `src/pricing/holidays.ts`, generado a partir de [holiday-cn](https://github.com/NateScarlet/holiday-cn) y de los avisos del Consejo de Estado (`gov.cn`). Solo se listan los días no laborables; los fines de semana ya son baratos.
-- **2027:** el calendario se publica alrededor de noviembre de 2026. Mientras falte, el menú avisa y se aplican solo las reglas de fin de semana. Añade el año y actualiza `HOLIDAY_DATA_UPDATED`.
+- **2027 incluido.** El calendario del año siguiente se publica alrededor de noviembre de 2027. Mientras falte un año, el menú avisa y se aplican solo las reglas de fin de semana (salvo que los feriados estén desactivados en Preferencias → *Datos*). Añade el año y actualiza `HOLIDAY_DATA_UPDATED`.
 - El menú muestra la fecha de los precios para que se vea su antigüedad.
 
 ## Estructura

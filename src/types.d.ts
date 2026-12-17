@@ -4,6 +4,15 @@ export type Tier = 'peak' | 'offpeak';
 
 export type Reason = 'peak-hours' | 'off-hours' | 'weekend' | 'holiday';
 
+export type HolidayId =
+  | 'newYear'
+  | 'springFestival'
+  | 'qingming'
+  | 'labourDay'
+  | 'dragonBoat'
+  | 'midAutumn'
+  | 'nationalDay';
+
 export type ModelId = 'flash' | 'pro';
 
 export type PanelMode = 'icon' | 'status' | 'countdown';
@@ -41,6 +50,8 @@ export interface Status {
   nextChangeMs: number | null;
   /** Contiguous segments covering [nowMs, nowMs + horizon]. */
   segments: Segment[];
+  /** Whether the bundled Chinese holiday calendar is being applied. */
+  holidaysEnabled: boolean;
   /** Years in the horizon for which no holiday calendar is bundled. */
   missingHolidayYears: number[];
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-import type { Language } from '../types.js';
+import type { HolidayId, Language } from '../types.js';
 
 /**
  * Every user-visible string, keyed by its English text. English is the source
@@ -73,6 +73,18 @@ export const EN = {
   Prices: 'Prices',
   'As of': 'As of',
   'Chinese public holidays': 'Chinese public holidays',
+  'Apply Chinese public holidays': 'Apply Chinese public holidays',
+  'DeepSeek mentions them but has no official calendar; based on Chinese State Council notices.':
+    'DeepSeek mentions them but has no official calendar; based on Chinese State Council notices.',
+  'Next Chinese holidays': 'Next Chinese holidays',
+  holiday: 'holiday',
+  'New Year': 'New Year',
+  'Spring Festival': 'Spring Festival',
+  'Qingming Festival': 'Qingming Festival',
+  'Labour Day': 'Labour Day',
+  'Dragon Boat Festival': 'Dragon Boat Festival',
+  'Mid-Autumn Festival': 'Mid-Autumn Festival',
+  'National Day': 'National Day',
   updated: 'updated',
   Open: 'Open',
   About: 'About',
@@ -170,6 +182,18 @@ export const ES: Record<MessageKey, string> = {
   Prices: 'Precios',
   'As of': 'Al',
   'Chinese public holidays': 'Feriados públicos chinos',
+  'Apply Chinese public holidays': 'Aplicar feriados públicos chinos',
+  'DeepSeek mentions them but has no official calendar; based on Chinese State Council notices.':
+    'DeepSeek los menciona pero no tiene un calendario oficial; se basa en los avisos del Consejo de Estado chino.',
+  'Next Chinese holidays': 'Próximos feriados chinos',
+  holiday: 'feriado',
+  'New Year': 'Año Nuevo',
+  'Spring Festival': 'Festival de Primavera',
+  'Qingming Festival': 'Festival de Qingming',
+  'Labour Day': 'Día del Trabajo',
+  'Dragon Boat Festival': 'Festival del Barco Dragón',
+  'Mid-Autumn Festival': 'Festival del Medio Otoño',
+  'National Day': 'Día Nacional',
   updated: 'actualizado',
   Open: 'Abrir',
   About: 'Acerca de',
@@ -191,6 +215,16 @@ export const ES: Record<MessageKey, string> = {
     'Automático sigue la región de tu sistema',
   'Point (0.003)': 'Punto (0.003)',
   'Comma (0,003)': 'Coma (0,003)',
+};
+
+export const HOLIDAY_NAME_KEYS: Readonly<Record<HolidayId, MessageKey>> = {
+  newYear: 'New Year',
+  springFestival: 'Spring Festival',
+  qingming: 'Qingming Festival',
+  labourDay: 'Labour Day',
+  dragonBoat: 'Dragon Boat Festival',
+  midAutumn: 'Mid-Autumn Festival',
+  nationalDay: 'National Day',
 };
 
 /** Short weekday names indexed by GLib's day of week modulo 7 (Sunday = 0). */

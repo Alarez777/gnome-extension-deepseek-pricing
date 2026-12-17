@@ -62,6 +62,7 @@ export class IndicatorController {
   private _panelMode: PanelMode;
   private _clockFormat: ClockFormat;
   private _terminology: Terminology;
+  private _useHolidays: boolean;
   private _lastPeak: boolean | null = null;
   private _progressFraction = 0;
   private _progressWidthId = 0;
@@ -94,6 +95,7 @@ export class IndicatorController {
     this._terminology = normalizeTerminology(
       this._settings.get_string('terminology'),
     );
+    this._useHolidays = this._settings.get_boolean('use-chinese-holidays');
 
     this.button = new PanelMenu.Button(0.0, options.name, false);
 
@@ -205,7 +207,7 @@ export class IndicatorController {
   }
 
   refresh(): void {
-    const status = getStatus(Date.now());
+    const status = getStatus(Date.now(), { useHolidays: this._useHolidays });
     this._status = status;
 
     const peak = status.current.tier === 'peak';
@@ -304,6 +306,9 @@ export class IndicatorController {
           this._settings.get_string('decimal-separator'),
           this._localeNames,
         );
+        break;
+      case 'use-chinese-holidays':
+        this._useHolidays = this._settings.get_boolean('use-chinese-holidays');
         break;
       default:
         return;

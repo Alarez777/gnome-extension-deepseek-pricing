@@ -19,7 +19,7 @@ import type {
  * Prices changed on 2026-08-16; PRICES_AS_OF is the last verification date.
  * Update this file (and PRICES_AS_OF) when DeepSeek changes its rates.
  */
-export const PRICES_AS_OF = '2026-10-29';
+export const PRICES_AS_OF = '2026-12-15';
 
 export const OFFPEAK_DISCOUNT_PERCENT = 50;
 
@@ -39,7 +39,7 @@ export const MODELS: Readonly<Record<ModelId, ModelPrices>> = {
   flash: {
     id: 'flash',
     name: 'deepseek-flash',
-    version: 'DeepSeek-V4.1-Flash-1017',
+    version: 'DeepSeek-V4.1-Flash-1214',
     rows: [
       row('cacheHit', 6_000, 3),
       row('cacheMiss', 300_000, 2),

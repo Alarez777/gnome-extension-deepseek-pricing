@@ -35,12 +35,14 @@ test('off-peak is exactly half of peak for every row', () => {
 
 test('looks up official rates', () => {
   const flash = getModel('flash');
+  assert.equal(flash.version, 'DeepSeek-V4.1-Flash-1214');
   assert.equal(priceFor(flash, 'cacheHit', 'offpeak'), 3_000);
   assert.equal(priceFor(flash, 'cacheHit', 'peak'), 6_000);
   assert.equal(priceFor(flash, 'cacheMiss', 'offpeak'), 150_000);
   assert.equal(priceFor(flash, 'output', 'peak'), 1_200_000);
 
   const pro = getModel('pro');
+  assert.equal(pro.version, 'DeepSeek-V4-Pro-0813');
   assert.equal(priceFor(pro, 'cacheMiss', 'offpeak'), 660_000);
   assert.equal(priceFor(pro, 'output', 'peak'), 3_960_000);
 });
